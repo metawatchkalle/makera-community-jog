@@ -42,7 +42,7 @@ struct Queue {
 unsafe impl Send for Queue {}
 
 unsafe extern "C" fn spi_pre_cb(t: *mut spi_transaction_t) {
-    let dc = (*t).user as i32;
+    let dc = (*t).user as u32;
     gpio_set_level(PIN_DC, dc);
 }
 
@@ -334,7 +334,7 @@ d = self.sh.done_cv.wait(d).unwrap();
 }
 #[cfg(feature = "devtools")]
 pub fn dump(&mut self, p: &Frame, mut sink: impl FnMut(&[u8])) {
-let mut out = internal::(W * BAND, false);
+let mut out = internal(W * BAND, false);
 let mut line = vec![0u16; W];
 self.scratch.low.next = usize::MAX;
 for b in 0..BANDS {
