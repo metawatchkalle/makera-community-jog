@@ -118,7 +118,7 @@ fn main() {
     let r = std::thread::Builder::new();
     drop(r);
     // The UI owns core 1.
-    spawn("ui", 14336, 14, 1, || {
+    spawn("ui", 28672, 14, 1, || {
         if let Err(e) = run() {
             println!("FATAL {e:?}");
             std::thread::sleep(Duration::from_secs(3));
