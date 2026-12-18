@@ -43,7 +43,7 @@ unsafe impl Send for Queue {}
 
 unsafe extern "C" fn spi_pre_cb(t: *mut spi_transaction_t) {
     let dc = ((*t).user as usize) & 1;
-    gpio_set_level(PIN_DC, dc as i32);
+    gpio_set_level(PIN_DC, dc as u32);
 }
 
 impl Queue {
