@@ -15,7 +15,7 @@ jobs:
       - name: Install system dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y git curl gcc build-essential pkg-config libudev-dev libtinfo5 clang libclang-dev cmake ninja-build python3-pip python3-venv
+          sudo apt-get install -y git curl gcc build-essential pkg-config libudev-dev libtinfo6 clang libclang-dev cmake ninja-build python3-pip python3-venv
 
       - name: Install Rust & espup
         run: |
