@@ -15,7 +15,7 @@ const PIN_CS: i32 = 9;
 const PIN_SCK: i32 = 10;
 const PIN_MOSI: i32 = 11;
 const PIN_DC: i32 = 3;
-const CLOCK_HZ: i32 = 40_000_000;
+const CLOCK_HZ: i32 = 20_000_000;
 const SLOTS: usize = 3;
 const RUN: usize = 3;
 const SLOT_BYTES: usize = W * BAND * 2;
@@ -245,6 +245,8 @@ impl Display {
             esp!(spi_bus_initialize(spi_host_device_t_SPI2_HOST, &bus, spi_common_dma_t_SPI_DMA_CH_AUTO))?;
 
             let mut d: spi_device_interface_config_t = std::mem::zeroed();
+            d.cs_ena_pretrans = 2;
+            d.cs_ena_posttrans = 2;
             d.mode = 0;
             d.clock_speed_hz = CLOCK_HZ;
             d.spics_io_num = PIN_CS;
