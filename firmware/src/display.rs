@@ -20,7 +20,7 @@ const SLOTS: usize = 3;
 const RUN: usize = 3;
 const SLOT_BYTES: usize = W * BAND * 2;
 
-pub fn internal<T: Copy>(n: usize, dma: bool) -> Box<[T]> {
+pub fn <T: Copy>(n: usize, dma: bool) -> Box<[T]> {
     unsafe {
         let caps = MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT | if dma { MALLOC_CAP_DMA } else { 0 };
         let p = heap_caps_aligned_calloc(16, n, std::mem::size_of::<T>(), caps) as *mut T;
@@ -227,7 +227,7 @@ fn work(sh: &Shared, s: &mut Scratch, spare: &mut Option<Box<[u16]>>) {
                     reverse(&mut out[..n]);
                 }
                 _ => {
-                    let t = spare.get_or_insert_with(|| internal::<u16>(W * BAND, false));
+                    let t = spare.get_or_insert_with(|| internal(W * BAND, false));
                     let n = render_band(p, b, s, t);
                     quarter(t, out, n / BAND, rot == 1);
                 }
@@ -274,7 +274,7 @@ fn work(sh: &Shared, s: &mut Scratch, spare: &mut Option<Box<[u16]>>) {
             h
         };
         let slots: Vec<Slot> = (0..SLOTS)
-            .map(|_| Slot { buf: Box::leak(internal::<u16>(SLOT_BYTES / 2, true)).as_mut_ptr(), t: unsafe { std::mem::zeroed() } })
+            .map(|_| Slot { buf: Box::leak(internal(SLOT_BYTES / 2, true)).as_mut_ptr(), t: unsafe { std::mem::zeroed() } })
             .collect();
         let q = Queue { dev, slots: slots.into_boxed_slice(), free: (0..SLOTS).collect() };
         for (c, d, ms) in INIT {
@@ -334,7 +334,7 @@ d = self.sh.done_cv.wait(d).unwrap();
 }
 #[cfg(feature = "devtools")]
 pub fn dump(&mut self, p: &Frame, mut sink: impl FnMut(&[u8])) {
-let mut out = internal::<u16>(W * BAND, false);
+let mut out = internal(W * BAND, false);
 let mut line = vec![0u16; W];
 self.scratch.low.next = usize::MAX;
 for b in 0..BANDS {
