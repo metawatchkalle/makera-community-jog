@@ -20,7 +20,7 @@ const SLOTS: usize = 3;
 const RUN: usize = 3;
 const SLOT_BYTES: usize = W * BAND * 2;
 
-pub fn <T: Copy>(n: usize, dma: bool) -> Box<[T]> {
+pub fn internal<T: Copy>(n: usize, dma: bool) -> Box<[T]> {
     unsafe {
         let caps = MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT | if dma { MALLOC_CAP_DMA } else { 0 };
         let p = heap_caps_aligned_calloc(16, n, std::mem::size_of::<T>(), caps) as *mut T;
