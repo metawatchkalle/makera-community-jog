@@ -17,12 +17,11 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y git curl gcc build-essential pkg-config libudev-dev libtinfo6 clang libclang-dev cmake ninja-build python3-pip python3-venv
 
-      - name: Install Rust & espup
+        - name: Install Rust & espup
         run: |
-          curl --proto '=https' --tlsv1.2 -sSf https://rustup.rs | sh -s -- -y
-          echo "$HOME/.cargo/bin" >> $GITHUB_PATH
-          ~/.cargo/bin/cargo install espup ldproxy espflash --locked
-          ~/.cargo/bin/espup install --targets esp32s3 -f ~/export-esp.sh
+          rustup update stable
+          cargo install espup ldproxy espflash --locked
+          espup install --targets esp32s3 -f ~/export-esp.sh
 
       - name: Build firmware
         working-directory: firmware
