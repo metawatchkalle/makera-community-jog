@@ -287,7 +287,7 @@ impl Display {
             done_cv: Condvar::new(),
         });
         let s2 = sh.clone();
-        crate::spawn("raster", 6144, 12, 0, move || {
+        crate::spawn("raster", 12288, 12, 0, move || {
             let mut sc = scratch();
             let mut spare = None;
             let mut seen = 0;
