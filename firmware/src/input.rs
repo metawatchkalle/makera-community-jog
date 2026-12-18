@@ -7,12 +7,12 @@ use std::sync::atomic::{AtomicBool, AtomicI32, Ordering};
 use std::sync::mpsc::{channel, Receiver, Sender};
 use std::time::Duration;
 
-const SDA: i32 = 11;
-const SCL: i32 = 12;
-const TP_INT: i32 = 9;
-const TP_RST: i32 = 10;
-const ENC_A: i32 = 8;
-const ENC_B: i32 = 7;
+const SDA: i32 = 6;
+const SCL: i32 = 7;
+const TP_INT: i32 = 5;
+const TP_RST: i32 = 13;
+const ENC_A: i32 = 45;
+const ENC_B: i32 = 42;
 
 #[derive(Clone, Copy, Debug)]
 pub struct TouchEvent {
