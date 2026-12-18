@@ -1,0 +1,44 @@
+name: Build CrowPanel Firmware
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git curl gcc build-essential pkg-config libudev-dev libtinfo5 clang libclang-dev cmake ninja-build python3-pip python3-venv
+
+      - name: Install Rust & espup
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://rustup.rs | sh -s -- -y
+          echo "$HOME/.cargo/bin" >> $GITHUB_PATH
+          ~/.cargo/bin/cargo install espup ldproxy espflash --locked
+          ~/.cargo/bin/espup install --targets esp32s3 -f ~/export-esp.sh
+
+      - name: Build firmware
+        working-directory: firmware
+        run: |
+          source ~/export-esp.sh
+          cargo build --release
+
+      - name: Create flashable binary
+        working-directory: firmware
+        run: |
+          source ~/export-esp.sh
+          ELF_PATH=$(find target -path "*/release/*" -maxdepth 3 -type f -executable | head -n 1)
+          espflash save-image --chip esp32s3 --merge "$ELF_PATH" crowpanel-makera-jog-full.bin
+
+      - name: Upload firmware artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: crowpanel-makera-jog-firmware
+          path: firmware/crowpanel-makera-jog-full.bin
