@@ -129,10 +129,10 @@ impl Queue {
             s.t[4].user = 0 as *mut c_void;
 
             // Pixel-Buffer auf Big-Endian (RGB565) für SPI drehen
-            let px_slice = std::slice::from_raw_parts_mut(s.buf, pixels);
-            for p in px_slice.iter_mut() {
-                *p = p.swap_bytes();
-            }
+            //let px_slice = std::slice::from_raw_parts_mut(s.buf, pixels);
+            //for p in px_slice.iter_mut() {
+            //    *p = p.swap_bytes();
+            //}
 
             // 5: DATA Pixels
             let t = &mut s.t[5];
