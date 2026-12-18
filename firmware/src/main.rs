@@ -138,6 +138,11 @@ fn run() -> Result<()> {
     let store = Store(EspNvs::new(nvs.clone(), "knob", true)?);
     let settings = store.load();
     set_tz(settings.posix_tz());
+    unsafe {
+        gpio_set_direction(17, gpio_mode_t_GPIO_MODE_OUTPUT);
+        gpio_set_level(17, 1);
+        std::thread::sleep(Duration::from_millis(50));
+    }
 
     let mut disp = display::Display::new()?;
     let (touch_rx, haptic_tx) = input::start()?;
