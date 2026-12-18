@@ -42,15 +42,8 @@ struct Queue {
 unsafe impl Send for Queue {}
 
 unsafe extern "C" fn spi_pre_cb(t: *mut spi_transaction_t) {
-    let dc = (*t).user as u32;
-    gpio_set_level(PIN_DC, dc);
-}
-
-unsafe extern "C" fn spi_post_cb(t: *mut spi_transaction_t) {
-    let slot_idx = ((*t).user as usize) >> 8;
-    if slot_idx > 0 {
-        // Marker für reap() beibehalten
-    }
+    let dc = ((*t).user as usize) & 1;
+    gpio_set_level(PIN_DC, dc as i32);
 }
 
 impl Queue {
@@ -95,7 +88,7 @@ impl Queue {
         }
     }
 
-      fn submit(&mut self, i: usize, b: usize, rot: u8) {
+    fn submit(&mut self, i: usize, b: usize, rot: u8) {
         let (x0, x1) = band_span(b);
         let (y0, y1) = (b * BAND, b * BAND + BAND);
         let pixels = (x1 - x0) * BAND;
@@ -129,7 +122,7 @@ impl Queue {
             s.t[3].length = 32;
             s.t[3].__bindgen_anon_1.tx_data = [(y0 >> 8) as u8, y0 as u8, (y1 >> 8) as u8, y1 as u8];
             s.t[3].user = 1 as *mut c_void;
-            // 4: CMD 0x2C (Memory Write) - sauber in der Queue!
+            // 4: CMD 0x2C (Memory Write)
             s.t[4].flags = SPI_TRANS_USE_TXDATA;
             s.t[4].length = 8;
             s.t[4].__bindgen_anon_1.tx_data[0] = 0x2c;
@@ -234,9 +227,8 @@ fn work(sh: &Shared, s: &mut Scratch, spare: &mut Option<Box<[u16]>>) {
         }
     }
 }
-    
-    
-  impl Display {
+
+impl Display {
     pub fn new() -> Result<Display> {
         let dev = unsafe {
             gpio_set_direction(PIN_DC, gpio_mode_t_GPIO_MODE_OUTPUT);
@@ -258,7 +250,6 @@ fn work(sh: &Shared, s: &mut Scratch, spare: &mut Option<Box<[u16]>>) {
             d.spics_io_num = PIN_CS;
             d.queue_size = (SLOTS * 6) as i32;
             d.pre_cb = Some(spi_pre_cb);
-            d.post_cb = Some(spi_post_cb);
             let mut h: spi_device_handle_t = std::ptr::null_mut();
             esp!(spi_bus_add_device(spi_host_device_t_SPI2_HOST, &d, &mut h))?;
 
@@ -288,20 +279,20 @@ fn work(sh: &Shared, s: &mut Scratch, spare: &mut Option<Box<[u16]>>) {
             frame: AtomicPtr::new(std::ptr::null_mut()),
             next: AtomicUsize::new(BANDS),
             rot: AtomicU8::new(0),
-go: Mutex::new(0),
-go_cv: Condvar::new(),
-done: Mutex::new(0),
-done_cv: Condvar::new(),
-});
-let s2 = sh.clone();
-crate::spawn("raster", 6144, 12, 0, move || {
-let mut sc = scratch();
-let mut spare = None;
-let mut seen = 0;
-loop {
-{
-let mut g = s2.go.lock().unwrap();
-while *g == seen {
+            go: Mutex::new(0),
+            go_cv: Condvar::new(),
+            done: Mutex::new(0),
+            done_cv: Condvar::new(),
+        });
+        let s2 = sh.clone();
+        crate::spawn("raster", 6144, 12, 0, move || {
+            let mut sc = scratch();
+            let mut spare = None;
+            let mut seen = 0;
+            loop {
+                {
+                    let mut g = s2.go.lock().unwrap();
+                    while *g == seen {
 g = s2.go_cv.wait(g).unwrap();
 }
 seen = *g;
