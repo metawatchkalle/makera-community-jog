@@ -93,8 +93,8 @@ impl Queue {
         let (y0, y1) = (b * BAND, b * BAND + BAND);
         let pixels = (x1 - x0) * BAND;
         let (x0, x1, y0, y1) = match rot {
-            0 => (x0, x1, y0, y1),
-            1 => (W - y1, W - y0, x0, x1),
+            0 => (x0, x1, y0 + 30, y1 + 30),
+            1 => (W - y1 + 30, W - y0 + 30, x0, x1),
             2 => (W - x1, W - x0, W - y1, W - y0),
             _ => (y0, y1, W - x1, W - x0),
         };
