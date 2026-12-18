@@ -178,16 +178,33 @@ fn start_knob() -> Result<()> {
 }
 
 static LOW: [AtomicI32; 2] = [AtomicI32::new(0), AtomicI32::new(0)];
+static ENC_STATE: AtomicI32 = AtomicI32::new(0);
+static ENC_ACCUM: AtomicI32 = AtomicI32::new(0);
+
+// Standard-Quadratur-Tabelle: Index = (alter_zustand << 2) | neuer_zustand
+const QEM: [i32; 16] = [
+    0, -1,  1,  0,
+    1,  0,  0, -1,
+   -1,  0,  0,  1,
+    0,  1, -1,  0,
+];
+
 unsafe extern "C" fn poll(_: *mut std::ffi::c_void) {
-    for (i, (pin, dir)) in [(ENC_A, 1), (ENC_B, -1)].into_iter().enumerate() {
-        let n = LOW[i].load(Ordering::Relaxed);
-        if gpio_get_level(pin) == 0 {
-            LOW[i].store((n + 1).min(1000), Ordering::Relaxed);
-        } else {
-            if n >= 3 {
-                KNOB.fetch_add(dir, Ordering::AcqRel);
-            }
-            LOW[i].store(0, Ordering::Relaxed);
+    let a = gpio_get_level(ENC_A) & 1;
+    let b = gpio_get_level(ENC_B) & 1;
+    let curr = (a << 1) | b;
+    let prev = ENC_STATE.swap(curr, Ordering::AcqRel) & 3;
+
+    let delta = QEM[((prev << 2) | curr) as usize];
+    if delta != 0 {
+        let acc = ENC_ACCUM.fetch_add(delta, Ordering::AcqRel) + delta;
+        // 4 Flanken = 1 Rastung (Detent). Falls ein Klick 2 Schritte auslöst, ändere 4 auf 2.
+        if acc >= 4 {
+            KNOB.fetch_add(1, Ordering::AcqRel);
+            ENC_ACCUM.store(0, Ordering::Release);
+        } else if acc <= -4 {
+            KNOB.fetch_add(-1, Ordering::AcqRel);
+            ENC_ACCUM.store(0, Ordering::Release);
         }
     }
 }
