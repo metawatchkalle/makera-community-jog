@@ -15,7 +15,7 @@ const PIN_CS: i32 = 9;
 const PIN_SCK: i32 = 10;
 const PIN_MOSI: i32 = 11;
 const PIN_DC: i32 = 3;
-const CLOCK_HZ: i32 = 60_000_000;
+const CLOCK_HZ: i32 = 40_000_000;
 const SLOTS: usize = 3;
 const RUN: usize = 3;
 const SLOT_BYTES: usize = W * BAND * 2;
@@ -31,7 +31,7 @@ pub fn internal<T: Copy>(n: usize, dma: bool) -> Box<[T]> {
 
 struct Slot {
     buf: *mut u16,
-    t: [spi_transaction_t; 5],
+    t: [spi_transaction_t; 6],
 }
 
 struct Queue {
@@ -95,7 +95,7 @@ impl Queue {
         }
     }
 
-    fn submit(&mut self, i: usize, b: usize, rot: u8) {
+      fn submit(&mut self, i: usize, b: usize, rot: u8) {
         let (x0, x1) = band_span(b);
         let (y0, y1) = (b * BAND, b * BAND + BAND);
         let pixels = (x1 - x0) * BAND;
@@ -109,7 +109,7 @@ impl Queue {
         let s = &mut self.slots[i];
         unsafe {
             s.t = std::mem::zeroed();
-            // 0: CMD 0x2A
+            // 0: CMD 0x2A (Column Address Set)
             s.t[0].flags = SPI_TRANS_USE_TXDATA;
             s.t[0].length = 8;
             s.t[0].__bindgen_anon_1.tx_data[0] = 0x2a;
@@ -119,7 +119,7 @@ impl Queue {
             s.t[1].length = 32;
             s.t[1].__bindgen_anon_1.tx_data = [(x0 >> 8) as u8, x0 as u8, (x1 >> 8) as u8, x1 as u8];
             s.t[1].user = 1 as *mut c_void;
-            // 2: CMD 0x2B
+            // 2: CMD 0x2B (Row Address Set)
             s.t[2].flags = SPI_TRANS_USE_TXDATA;
             s.t[2].length = 8;
             s.t[2].__bindgen_anon_1.tx_data[0] = 0x2b;
@@ -129,27 +129,25 @@ impl Queue {
             s.t[3].length = 32;
             s.t[3].__bindgen_anon_1.tx_data = [(y0 >> 8) as u8, y0 as u8, (y1 >> 8) as u8, y1 as u8];
             s.t[3].user = 1 as *mut c_void;
-            // 4: CMD 0x2C + Pixel-Stream (in zwei Schritten: erst 0x2C senden, dann Pixel)
-            // Wir senden 0x2C direkt als Polling-Command vor dem DMA-Pixeltransfer:
-            let mut cmd_ram: spi_transaction_t = std::mem::zeroed();
-            cmd_ram.flags = SPI_TRANS_USE_TXDATA;
-            cmd_ram.length = 8;
-            cmd_ram.__bindgen_anon_1.tx_data[0] = 0x2c;
-            cmd_ram.user = 0 as *mut c_void;
-            spi_device_polling_transmit(self.dev, &mut cmd_ram);
+            // 4: CMD 0x2C (Memory Write) - sauber in der Queue!
+            s.t[4].flags = SPI_TRANS_USE_TXDATA;
+            s.t[4].length = 8;
+            s.t[4].__bindgen_anon_1.tx_data[0] = 0x2c;
+            s.t[4].user = 0 as *mut c_void;
 
-            // Pixel-Buffer auf Big-Endian (RGB565) für SPI-Display drehen
+            // Pixel-Buffer auf Big-Endian (RGB565) für SPI drehen
             let px_slice = std::slice::from_raw_parts_mut(s.buf, pixels);
             for p in px_slice.iter_mut() {
                 *p = p.swap_bytes();
             }
 
-            let t = &mut s.t[4];
+            // 5: DATA Pixels
+            let t = &mut s.t[5];
             t.length = pixels * 16;
             t.__bindgen_anon_1.tx_buffer = s.buf as *const c_void;
-            t.user = (((i + 1) << 8) | 1) as *mut c_void; // DC=1 + Slot-Index
+            t.user = (((i + 1) << 8) | 1) as *mut c_void;
 
-            for idx in 0..5 {
+            for idx in 0..6 {
                 let r = spi_device_queue_trans(self.dev, &mut s.t[idx], u32::MAX);
                 debug_assert!(r == 0);
             }
@@ -258,7 +256,7 @@ fn work(sh: &Shared, s: &mut Scratch, spare: &mut Option<Box<[u16]>>) {
             d.mode = 0;
             d.clock_speed_hz = CLOCK_HZ;
             d.spics_io_num = PIN_CS;
-            d.queue_size = (SLOTS * 5) as i32;
+            d.queue_size = (SLOTS * 6) as i32;
             d.pre_cb = Some(spi_pre_cb);
             d.post_cb = Some(spi_post_cb);
             let mut h: spi_device_handle_t = std::ptr::null_mut();
