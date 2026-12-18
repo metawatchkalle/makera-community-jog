@@ -199,10 +199,10 @@ unsafe extern "C" fn poll(_: *mut std::ffi::c_void) {
     if delta != 0 {
         let acc = ENC_ACCUM.fetch_add(delta, Ordering::AcqRel) + delta;
         // 4 Flanken = 1 Rastung (Detent). Falls ein Klick 2 Schritte auslöst, ändere 4 auf 2.
-        if acc >= 4 {
+        if acc >= 2 {
             KNOB.fetch_add(1, Ordering::AcqRel);
             ENC_ACCUM.store(0, Ordering::Release);
-        } else if acc <= -4 {
+        } else if acc <= -2 {
             KNOB.fetch_add(-1, Ordering::AcqRel);
             ENC_ACCUM.store(0, Ordering::Release);
         }
