@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Install system dependencies
         run: |
@@ -38,7 +38,7 @@ jobs:
           espflash save-image --chip esp32s3 --merge "$ELF_PATH" crowpanel-makera-jog-full.bin
 
       - name: Upload firmware artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: crowpanel-makera-jog-firmware
           path: firmware/crowpanel-makera-jog-full.bin
