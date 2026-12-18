@@ -17,7 +17,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y git curl gcc build-essential pkg-config libudev-dev libtinfo6 clang libclang-dev cmake ninja-build python3-pip python3-venv
 
-        - name: Install Rust & espup
+      - name: Install Rust & espup
         run: |
           rustup update stable
           cargo install espup ldproxy espflash --locked
