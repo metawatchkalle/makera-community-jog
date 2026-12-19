@@ -4,6 +4,8 @@ This is a adaption from "https://github.com/chixxi/makera-community-jog" to use 
 With the help of Google-AI i changed some firmware files and created a github-action to generate working bin-files without the use of software on my own computer. 
 For me it works pefect.
 
+Tanks for the great work of "chixxi"
+
 ## Safety behaviour
 
 - The knob only jogs while the jog screen is showing, settled and not covered by a
