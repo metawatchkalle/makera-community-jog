@@ -1,5 +1,8 @@
 # Makera Community Jog
 
+This is a adaption from "https://github.com/chixxi/makera-community-jog" to use it on a "ELECROW 1.46" ESP32 Rotary Display".
+With the help of Google-AI i changed some firmware files and created a github-action to generate working bin-files without the use of software on my own computer. 
+For me it works pefect.
 
 ## Safety behaviour
 
